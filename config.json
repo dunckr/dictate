@@ -1,0 +1,10 @@
+{
+  "model": "parakeet-v2",
+  "holdThresholdMs": 300,
+  "excludeApps": [],
+  "historyDays": 30,
+  "pasteRestoreMs": 250,
+  "minSpeechMs": 300,
+  "stream": true,
+  "streamIntervalMs": 100
+}
