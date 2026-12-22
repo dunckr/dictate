@@ -1,0 +1,40 @@
+included:
+  - Sources
+  - Tests
+excluded:
+  - .build
+disabled_rules:
+  - trailing_whitespace
+  - vertical_whitespace
+  - opening_brace
+  - trailing_comma
+  - todo
+opt_in_rules:
+  - closure_spacing
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - explicit_init
+  - first_where
+  - last_where
+  - sorted_first_last
+  - toggle_bool
+  - unused_optional_binding
+  - unneeded_parentheses_in_closure_argument
+  - redundant_nil_coalescing
+  - fatal_error_message
+  - modifier_order
+line_length:
+  warning: 120
+  error: 160
+  ignores_comments: true
+# Short names (i, t, w, pb) are normal in this repo's loop and drawing code.
+identifier_name:
+  min_length: 1
+# The CLI's replay command and the app's dictation flow read best as one function each.
+function_body_length:
+  warning: 70
+type_body_length:
+  warning: 300
+file_length:
+  warning: 400

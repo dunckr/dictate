@@ -64,7 +64,7 @@ public struct LiveText {
         // Unlike a pass while talking, the final pass also drops words that
         // only an earlier pass heard.
         var merged = Array(shown.prefix(same)) + words[same...]
-        for i in max(0, merged.count - liveWords)..<merged.count { merged[i] = words[i] }
+        for i in max(0, merged.count - liveWords) ..< merged.count { merged[i] = words[i] }
         shown = merged
         return text
     }
@@ -92,7 +92,7 @@ public struct LiveText {
 }
 
 /// Lowercased letters and digits only, so "Slack," and "slack" match.
-public func normalizedWord<S: StringProtocol>(_ word: S) -> String {
+public func normalizedWord(_ word: some StringProtocol) -> String {
     word.lowercased().filter { $0.isLetter || $0.isNumber }
 }
 

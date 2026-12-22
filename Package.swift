@@ -15,5 +15,5 @@ let package = Package(
         ),
         .testTarget(name: "DictateCoreTests", dependencies: ["DictateCore"]),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

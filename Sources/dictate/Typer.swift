@@ -1,6 +1,6 @@
 import CoreGraphics
-import Foundation
 import DictateCore
+import Foundation
 
 /// Types into the focused app with synthetic key events, so text can appear
 /// while still talking without touching the clipboard.
@@ -8,7 +8,7 @@ enum Typer {
     static let backspaceKey: CGKeyCode = 51
 
     static func apply(_ edit: TextEdit) {
-        for _ in 0..<edit.backspaces { press(backspaceKey) }
+        for _ in 0 ..< edit.backspaces { press(backspaceKey) }
         type(edit.insert)
     }
 
@@ -28,7 +28,7 @@ enum Typer {
         }
     }
 
-    static let gapMicroseconds: useconds_t = 1_500
+    static let gapMicroseconds: useconds_t = 1500
 
     static func press(_ key: CGKeyCode) {
         for down in [true, false] {

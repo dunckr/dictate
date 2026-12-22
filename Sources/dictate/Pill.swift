@@ -3,6 +3,7 @@ import AppKit
 /// A black island near the bottom of the screen: a glowing red dot and bars
 /// that bounce in place with your voice, breathing wider as you talk. Messages
 /// ("Transcribing…") show in the same island. Never takes focus or clicks.
+@MainActor
 final class Pill {
     private let panel: NSPanel
     private let island = IslandView()
@@ -11,8 +12,12 @@ final class Pill {
     private static let size = NSSize(width: 360, height: 100)
 
     init() {
-        panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size),
-                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel = NSPanel(
+            contentRect: NSRect(origin: .zero, size: Self.size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
         panel.level = .statusBar
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -54,7 +59,7 @@ final class Pill {
 
     /// Renders the island to a PNG without showing it, for checking the design.
     func renderPNG(to url: URL, steps: Int) throws {
-        for i in 0..<steps {
+        for i in 0 ..< steps {
             island.push(CGFloat(0.5 + 0.5 * abs(sin(Double(i) * 0.5))))
             island.advance()
         }
@@ -110,8 +115,9 @@ final class IslandView: NSView {
 
     func start() {
         guard timer == nil else { return }
+        // Scheduled on the main run loop, so the block runs on the main actor.
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
-            self?.advance()
+            MainActor.assumeIsolated { self?.advance() }
         }
     }
 
@@ -158,6 +164,7 @@ final class IslandView: NSView {
     private static var barsWidth: CGFloat {
         CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barGap
     }
+
     private var barsWidth: CGFloat { Self.barsWidth }
 
     /// The live words, cut from the start to fit.
@@ -189,8 +196,12 @@ final class IslandView: NSView {
             let distance = abs(x + w / 2 - sweep)
             let glow = max(0, 1 - distance / 34)
             let color = NSColor(white: 0.62 + 0.38 * glow, alpha: 1)
-                .blended(withFraction: glow * 0.35, of: NSColor(red: 0.596, green: 0.765, blue: 0.475, alpha: 1)) ?? .white
-            shimmering.append(NSAttributedString(string: piece, attributes: [.font: Self.liveFont, .foregroundColor: color]))
+                .blended(withFraction: glow * 0.35, of: NSColor(red: 0.596, green: 0.765, blue: 0.475, alpha: 1)) ??
+                .white
+            shimmering.append(NSAttributedString(
+                string: piece,
+                attributes: [.font: Self.liveFont, .foregroundColor: color]
+            ))
             x += w
         }
         let size = shimmering.size()
@@ -199,7 +210,7 @@ final class IslandView: NSView {
         // Sparkles: small four-point stars that twinkle near the band.
         guard sweep > 0, sweep < width else { return }
         NSColor.white.setFill()
-        for i in 0..<3 {
+        for i in 0 ..< 3 {
             let phase = CGFloat(tick + i * 7)
             let twinkle = abs(sin(phase * 0.35))
             guard twinkle > 0.35 else { continue }
@@ -208,10 +219,26 @@ final class IslandView: NSView {
             let cy = origin.y + height / 2 + (i == 1 ? -9 : 7) + cos(phase * 0.7) * 2
             let star = NSBezierPath()
             star.move(to: NSPoint(x: cx, y: cy - r))
-            star.curve(to: NSPoint(x: cx + r, y: cy), controlPoint1: NSPoint(x: cx, y: cy), controlPoint2: NSPoint(x: cx, y: cy))
-            star.curve(to: NSPoint(x: cx, y: cy + r), controlPoint1: NSPoint(x: cx, y: cy), controlPoint2: NSPoint(x: cx, y: cy))
-            star.curve(to: NSPoint(x: cx - r, y: cy), controlPoint1: NSPoint(x: cx, y: cy), controlPoint2: NSPoint(x: cx, y: cy))
-            star.curve(to: NSPoint(x: cx, y: cy - r), controlPoint1: NSPoint(x: cx, y: cy), controlPoint2: NSPoint(x: cx, y: cy))
+            star.curve(
+                to: NSPoint(x: cx + r, y: cy),
+                controlPoint1: NSPoint(x: cx, y: cy),
+                controlPoint2: NSPoint(x: cx, y: cy)
+            )
+            star.curve(
+                to: NSPoint(x: cx, y: cy + r),
+                controlPoint1: NSPoint(x: cx, y: cy),
+                controlPoint2: NSPoint(x: cx, y: cy)
+            )
+            star.curve(
+                to: NSPoint(x: cx - r, y: cy),
+                controlPoint1: NSPoint(x: cx, y: cy),
+                controlPoint2: NSPoint(x: cx, y: cy)
+            )
+            star.curve(
+                to: NSPoint(x: cx, y: cy - r),
+                controlPoint1: NSPoint(x: cx, y: cy),
+                controlPoint2: NSPoint(x: cx, y: cy)
+            )
             star.fill()
         }
     }
@@ -238,8 +265,10 @@ final class IslandView: NSView {
         if let message {
             let text = message as NSString
             let size = text.size(withAttributes: Self.textAttributes)
-            text.draw(at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2),
-                      withAttributes: Self.textAttributes)
+            text.draw(
+                at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2),
+                withAttributes: Self.textAttributes
+            )
             return
         }
 

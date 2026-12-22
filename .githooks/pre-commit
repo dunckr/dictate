@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.swift')
+[ -z "$files" ] && exit 0
+echo "$files" | xargs swiftformat --lint --quiet
+echo "$files" | xargs swiftlint lint --strict --quiet

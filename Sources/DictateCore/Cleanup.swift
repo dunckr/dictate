@@ -25,16 +25,19 @@ public enum Cleanup {
         var core: String {
             text.trimmingCharacters(in: .punctuationCharacters).lowercased()
         }
+
         var trailing: String {
             String(text.reversed().prefix { $0.isPunctuation }.reversed())
         }
+
         var endsSentence: Bool { trailing.contains(where: { ".?!".contains($0) }) }
         var hasTrailingPunctuation: Bool { !trailing.isEmpty }
 
         mutating func capitalize() {
             guard let i = text.firstIndex(where: \.isLetter) else { return }
-            text.replaceSubrange(i...i, with: text[i].uppercased())
+            text.replaceSubrange(i ... i, with: text[i].uppercased())
         }
+
         mutating func setTrailing(_ punctuation: String) {
             text = String(text.dropLast(trailing.count)) + punctuation
         }

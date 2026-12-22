@@ -1,8 +1,8 @@
+@testable import DictateCore
 import Foundation
 import Testing
-@testable import DictateCore
 
-@Suite struct CleanupTests {
+struct CleanupTests {
     @Test(arguments: [
         ("Um, so I think it works.", "So I think it works."),
         ("I think, uh, it works.", "I think it works."),
@@ -28,7 +28,7 @@ import Testing
     }
 }
 
-@Suite struct HotkeyStateTests {
+struct HotkeyStateTests {
     @Test func tapTogglesRecording() {
         var s = HotkeyState(holdThreshold: 0.3)
         #expect(s.keyDown(at: 0) == .start)
@@ -55,23 +55,34 @@ import Testing
     }
 }
 
-@Suite struct ConfigTests {
+struct ConfigTests {
     @Test func missingKeysUseDefaults() throws {
-        let config = try JSONDecoder().decode(Config.self, from: Data(#"{"excludeApps":["com.tinyspeck.slackmacgap"]}"#.utf8))
+        let config = try JSONDecoder().decode(
+            Config.self,
+            from: Data(#"{"excludeApps":["com.tinyspeck.slackmacgap"]}"#.utf8)
+        )
         #expect(config.model == "parakeet-v2")
         #expect(config.excludeApps == ["com.tinyspeck.slackmacgap"])
     }
 }
 
-@Suite struct HistoryTests {
+struct HistoryTests {
     @Test func savesAndPrunes() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let history = History(root: root)
-        let old = Date(timeIntervalSinceNow: -40 * 86_400)
+        let old = Date(timeIntervalSinceNow: -40 * 86400)
         func record(_ date: Date) -> DictationRecord {
-            DictationRecord(date: date, app: nil, model: "m", raw: "a", cleaned: "a",
-                            pasted: true, audioSeconds: 1, timingsMs: [:])
+            DictationRecord(
+                date: date,
+                app: nil,
+                model: "m",
+                raw: "a",
+                cleaned: "a",
+                pasted: true,
+                audioSeconds: 1,
+                timingsMs: [:]
+            )
         }
         try history.save(record(old))
         let recent = try history.save(record(Date()))
@@ -81,10 +92,10 @@ import Testing
     }
 }
 
-@Suite struct StreamingTests {
+struct StreamingTests {
     @Test func editKeepsCommonPrefix() {
         #expect(TextEdit.from("So I think we should, ", to: "So I think we should fix it.")
-                == TextEdit(backspaces: 2, insert: " fix it."))
+            == TextEdit(backspaces: 2, insert: " fix it."))
         #expect(TextEdit.from("", to: "Hi") == TextEdit(backspaces: 0, insert: "Hi"))
         #expect(TextEdit.from("Hi ", to: "") == TextEdit(backspaces: 3, insert: ""))
         #expect(TextEdit.from("café ", to: "café.") == TextEdit(backspaces: 1, insert: "."))
@@ -94,13 +105,20 @@ import Testing
         var live = LiveText()
         #expect(live.update("Um, so I") == "So I")
         var empty = LiveText()
-        #expect(empty.update("uh") == "")
+        #expect(empty.update("uh").isEmpty)
     }
 
     @Test func punctuationFlipsOnlyAppend() {
         var live = LiveText()
         var previous = ""
-        for pass in ["Okay.", "Okay, so", "Okay so the pl", "Okay, so the plan.", "Okay so the plan for today.", "Okay, so the plan for today is"] {
+        for pass in [
+            "Okay.",
+            "Okay, so",
+            "Okay so the pl",
+            "Okay, so the plan.",
+            "Okay so the plan for today.",
+            "Okay, so the plan for today is",
+        ] {
             let text = live.update(pass)
             #expect(text.hasPrefix(previous), "\(pass) deleted text: \(previous) -> \(text)")
             previous = text

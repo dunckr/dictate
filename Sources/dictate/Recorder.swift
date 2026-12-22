@@ -1,10 +1,16 @@
 import AVFoundation
 
 /// Records the default input as 16 kHz mono floats, in memory.
-final class Recorder {
+/// The audio thread and main share it: `samples` is behind `lock`, and
+/// `converter` and `onLevel` are only set before `start`.
+final class Recorder: @unchecked Sendable {
     private let engine = AVAudioEngine()
-    private let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(Engine.sampleRate),
-                                       channels: 1, interleaved: false)!
+    private let target = AVAudioFormat(
+        commonFormat: .pcmFormatFloat32,
+        sampleRate: Double(Engine.sampleRate),
+        channels: 1,
+        interleaved: false
+    )!
     private var converter: AVAudioConverter?
     private var samples: [Float] = []
     private let lock = NSLock()

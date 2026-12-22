@@ -21,7 +21,7 @@ final class App: NSObject, NSApplicationDelegate {
     private var recordingStarted = Date()
     private var last: DictationRecord?
 
-    // Streaming state for the current dictation.
+    /// Streaming state for the current dictation.
     private var streamTask: Task<Void, Never>?
     /// What has been typed into the target app so far.
     private var typed = ""
@@ -60,7 +60,8 @@ final class App: NSObject, NSApplicationDelegate {
             return
         }
         if prompt {
-            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            // The kAXTrustedCheckOptionPrompt global is not concurrency-safe; this is its value.
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
         }
         setStatus("Needs Accessibility permission")
@@ -168,8 +169,8 @@ final class App: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: .milliseconds(config.streamIntervalMs))
             guard !Task.isCancelled else { return }
             let samples = recorder.snapshot()
-            guard samples.count > Engine.sampleRate * 3 / 10 else { continue }
-            guard let hypothesis = try? await engine.transcribe(samples) else { continue }
+            guard samples.count > Engine.sampleRate * 3 / 10,
+                  let hypothesis = try? await engine.transcribe(samples) else { continue }
             // Everything here runs on the main actor, so once finish() has
             // cancelled this task nothing below can type behind its back.
             guard !Task.isCancelled else { return }
@@ -225,7 +226,8 @@ final class App: NSObject, NSApplicationDelegate {
             }
             do {
                 var t = Date()
-                guard let speech = try await engine.speech(in: samples, minSpeech: Double(config.minSpeechMs) / 1000) else {
+                guard let speech = try await engine.speech(in: samples, minSpeech: Double(config.minSpeechMs) / 1000)
+                else {
                     sync(to: "")
                     pill.show("No speech", hideAfter: 1)
                     return
@@ -262,7 +264,8 @@ final class App: NSObject, NSApplicationDelegate {
                 let record = DictationRecord(
                     date: recordingStarted, app: app?.bundleIdentifier, model: config.model,
                     raw: raw, cleaned: cleaned, pasted: delivered, streamed: streamed,
-                    audioSeconds: audioSeconds, timingsMs: timings)
+                    audioSeconds: audioSeconds, timingsMs: timings
+                )
                 last = record
                 save(record, audio: speech)
             } catch {
@@ -303,7 +306,10 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func editConfig() {
         let url = Config.url
         if !FileManager.default.fileExists(atPath: url.path) {
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
             try? Data("{}\n".utf8).write(to: url)
         }
         NSWorkspace.shared.open(url)

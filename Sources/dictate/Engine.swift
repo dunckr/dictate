@@ -3,7 +3,7 @@ import FluidAudio
 
 /// Speech to text: VAD trim, then Parakeet. Both models stay loaded.
 actor Engine {
-    static let sampleRate = 16_000
+    static let sampleRate = 16000
 
     let modelName: String
     private var asr: AsrManager?
@@ -13,17 +13,17 @@ actor Engine {
 
     static func version(for name: String) throws -> AsrModelVersion {
         switch name {
-        case "parakeet-v2": return .v2
-        case "parakeet-v3": return .v3
-        case "parakeet-ultra": return .ultra
-        case "bark3": return .bark3
-        case "bark3-clean": return .bark3Clean
+        case "parakeet-v2": .v2
+        case "parakeet-v3": .v3
+        case "parakeet-ultra": .ultra
+        case "bark3": .bark3
+        case "bark3-clean": .bark3Clean
         default: throw EngineError.unknownModel(name)
         }
     }
 
     func load() async throws {
-        let models = try await AsrModels.downloadAndLoad(version: try Self.version(for: modelName))
+        let models = try await AsrModels.downloadAndLoad(version: Self.version(for: modelName))
         let asr = AsrManager(config: .default)
         try await asr.loadModels(models)
         self.asr = asr
@@ -39,7 +39,7 @@ actor Engine {
         guard let first = segments.first, let last = segments.last, spoken >= minSpeech else { return nil }
         let start = max(0, first.startSample(sampleRate: Self.sampleRate))
         let end = min(samples.count, last.endSample(sampleRate: Self.sampleRate))
-        return start < end ? Array(samples[start..<end]) : nil
+        return start < end ? Array(samples[start ..< end]) : nil
     }
 
     func transcribe(_ samples: [Float]) async throws -> String {
@@ -51,7 +51,7 @@ actor Engine {
         // Parakeet wants at least a second of audio.
         var padded = samples
         if padded.count < Self.sampleRate { padded += [Float](repeating: 0, count: Self.sampleRate - padded.count) }
-        var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+        var state = await TdtDecoderState.make(decoderLayers: asr.decoderLayerCount)
         return try await asr.transcribe(padded, decoderState: &state)
     }
 
@@ -73,10 +73,15 @@ actor Engine {
             AVLinearPCMBitDepthKey: 16,
             AVLinearPCMIsFloatKey: false,
         ]
-        let file = try AVAudioFile(forWriting: url, settings: settings,
-                                   commonFormat: .pcmFormatFloat32, interleaved: false)
+        let file = try AVAudioFile(
+            forWriting: url,
+            settings: settings,
+            commonFormat: .pcmFormatFloat32,
+            interleaved: false
+        )
         let format = file.processingFormat
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
+        else { return }
         buffer.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { src in
             buffer.floatChannelData![0].update(from: src.baseAddress!, count: samples.count)
@@ -95,9 +100,9 @@ enum EngineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unknownModel(let name):
-            return "Unknown model \"\(name)\". Use parakeet-v2, parakeet-v3, parakeet-ultra, bark3 or bark3-clean."
-        case .notLoaded: return "Model is still loading"
+        case let .unknownModel(name):
+            "Unknown model \"\(name)\". Use parakeet-v2, parakeet-v3, parakeet-ultra, bark3 or bark3-clean."
+        case .notLoaded: "Model is still loading"
         }
     }
 }

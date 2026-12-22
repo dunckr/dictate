@@ -17,6 +17,8 @@ Builds a release, installs `~/Applications/dictate.app`, links `config.json` int
 
 ## Develop
 
+`make setup` installs SwiftLint and SwiftFormat and turns on a pre-commit hook that checks staged files. Run `make check` (format, lint, tests) before committing.
+
 ```sh
 swift test                                   # unit tests
 swift run dictate transcribe clip.wav        # run the pipeline on a file

@@ -1,9 +1,9 @@
 import AppKit
 import DictateCore
 
-// `dictate transcribe [--model NAME] FILE...` runs the same pipeline on saved
-// audio and prints timings, without the hotkey or paste. With no arguments
-// it runs the menu bar app.
+/// `dictate transcribe [--model NAME] FILE...` runs the same pipeline on saved
+/// audio and prints timings, without the hotkey or paste. With no arguments
+/// it runs the menu bar app.
 let args = Array(CommandLine.arguments.dropFirst())
 
 if args.first == "transcribe" || args.first == "stream" {
@@ -25,17 +25,17 @@ if args.first == "transcribe" || args.first == "stream" {
 
 MainActor.assumeIsolated {
     if args.first == "preview", args.count > 1 {
-    // Renders the island mid-word to a PNG.
-    MainActor.assumeIsolated {
-        let pill = Pill()
-        for _ in 0..<20 { pill.setLevel(0.8) }
-        pill.setLiveText(args.count > 2 ? args[2] : "streaming change for")
-        try? pill.renderPNG(to: URL(fileURLWithPath: args[1]), steps: 12)
+        // Renders the island mid-word to a PNG.
+        MainActor.assumeIsolated {
+            let pill = Pill()
+            for _ in 0 ..< 20 { pill.setLevel(0.8) }
+            pill.setLiveText(args.count > 2 ? args[2] : "streaming change for")
+            try? pill.renderPNG(to: URL(fileURLWithPath: args[1]), steps: 12)
+        }
+        exit(0)
     }
-    exit(0)
-}
 
-let app = NSApplication.shared
+    let app = NSApplication.shared
     let delegate = App()
     app.delegate = delegate
     app.setActivationPolicy(.accessory)
@@ -76,8 +76,9 @@ func transcribeFiles(_ args: [String]) async throws {
         t = Date()
         let raw = try await engine.transcribe(speech)
         let asr = ms(since: t)
+        let seconds = String(format: "%.1f", Double(samples.count) / Double(Engine.sampleRate))
         print("""
-        \(file) (\(String(format: "%.1f", Double(samples.count) / Double(Engine.sampleRate))) s, vad \(vad) ms, asr \(asr) ms)
+        \(file) (\(seconds) s, vad \(vad) ms, asr \(asr) ms)
           raw:     \(raw)
           cleaned: \(Cleanup.apply(raw))
         """)
@@ -158,6 +159,7 @@ func streamFile(_ args: [String]) async throws {
     func pct(_ p: Double) -> Int { lags.isEmpty ? 0 : Int(lags[min(lags.count - 1, Int(Double(lags.count) * p))]) }
     print("""
     final: \(final)
-    word lag ms: p50 \(pct(0.5))  p90 \(pct(0.9))  max \(pct(0.99))   backspaces \(backspaces)   pass ms: median \(passes.sorted()[passes.count / 2]) max \(passes.max() ?? 0)
+    word lag ms: p50 \(pct(0.5))  p90 \(pct(0.9))  max \(pct(0.99))   backspaces \(backspaces)   \
+    pass ms: median \(passes.sorted()[passes.count / 2]) max \(passes.max() ?? 0)
     """)
 }

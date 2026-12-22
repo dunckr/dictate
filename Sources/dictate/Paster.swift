@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 enum Paster {
     /// Clipboard managers that follow nspasteboard.org skip items with these types.
     static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
@@ -27,7 +28,8 @@ enum Paster {
 
         postCommandV()
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(restoreAfterMs)) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(restoreAfterMs))
             // Something else was copied in the meantime: leave it.
             guard pb.changeCount == ours else { return }
             pb.clearContents()

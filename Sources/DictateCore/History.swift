@@ -13,8 +13,17 @@ public struct DictationRecord: Codable, Equatable {
     public var audioSeconds: Double
     public var timingsMs: [String: Int]
 
-    public init(date: Date, app: String?, model: String, raw: String, cleaned: String,
-                pasted: Bool, streamed: Bool? = nil, audioSeconds: Double, timingsMs: [String: Int]) {
+    public init(
+        date: Date,
+        app: String?,
+        model: String,
+        raw: String,
+        cleaned: String,
+        pasted: Bool,
+        streamed: Bool? = nil,
+        audioSeconds: Double,
+        timingsMs: [String: Int]
+    ) {
         self.date = date
         self.app = app
         self.model = model
@@ -62,7 +71,7 @@ public struct History {
     public func prune(olderThanDays days: Int, now: Date = Date()) {
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return }
-        let cutoff = now.addingTimeInterval(-Double(days) * 86_400)
+        let cutoff = now.addingTimeInterval(-Double(days) * 86400)
         for name in names {
             guard let date = Self.folderFormat.date(from: name), date < cutoff else { continue }
             try? fm.removeItem(at: root.appendingPathComponent(name))

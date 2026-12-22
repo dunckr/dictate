@@ -1,0 +1,13 @@
+--swiftversion 6.0
+--exclude .build
+--indent 4
+--maxwidth 120
+--self remove
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--importgrouping alpha
+--stripunusedargs closure-only
+--header strip
+# One-line bodies like `if x { return }` stay on one line.
+--disable wrapIfStatementBodies,wrapFunctionBodies,wrapPropertyBodies,wrapLoopBodies,wrapMultilineStatementBraces
